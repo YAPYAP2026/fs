@@ -13,6 +13,22 @@ const shuffle = (list) => {
   return a;
 };
 
+// Le bouton en haut fait défiler : Libres (lettres) → Blocs (numéros) → Tout
+const MODES = [
+  { label: "Libres", type: "random" },
+  { label: "Blocs", type: "block" },
+  { label: "Tout", type: null },
+];
+const MODE_KEY = "vr-quiz-mode";
+let mode = 2;
+try {
+  const raw = localStorage.getItem(MODE_KEY);
+  const saved = raw === null ? NaN : Number(raw);
+  if (Number.isInteger(saved) && saved >= 0 && saved < MODES.length) mode = saved;
+} catch {
+  // stockage indisponible : on garde « Tout »
+}
+
 const NEXT_DELAY = 800; // après une bonne réponse
 let current = null;
 let answered = false;
@@ -22,7 +38,8 @@ let total = 0;
 
 function nextQuestion() {
   clearTimeout(timer);
-  const figure = pick(FIGURES.filter((f) => f !== current));
+  const { type } = MODES[mode];
+  const figure = pick(FIGURES.filter((f) => f !== current && (!type || f.type === type)));
   const others = shuffle(FIGURES.filter((f) => f.type === figure.type && f !== figure)).slice(0, 3);
   const options = shuffle([figure, ...others]);
   current = figure;
@@ -110,6 +127,21 @@ function answer(id) {
 
 $("#quiz-next").addEventListener("click", nextQuestion);
 
+function showMode() {
+  $("#quiz-mode").textContent = MODES[mode].label;
+}
+
+$("#quiz-mode").addEventListener("click", () => {
+  mode = (mode + 1) % MODES.length;
+  try {
+    localStorage.setItem(MODE_KEY, String(mode));
+  } catch {
+    // sans stockage, le choix ne dure que le temps de la page
+  }
+  showMode();
+  nextQuestion();
+});
+
 document.addEventListener("keydown", (e) => {
   if (!answered && e.key >= "1" && e.key <= "4") {
     document.querySelectorAll(".quiz-answer")[Number(e.key) - 1]?.click();
@@ -119,4 +151,5 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+showMode();
 nextQuestion();
