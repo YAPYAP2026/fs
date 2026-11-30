@@ -1,0 +1,94 @@
+// Quiz sans fin : une figure dont le nom est caché, 4 propositions du même type (lettres ou blocs).
+// Bonne réponse : en vert, puis figure suivante. Mauvaise : en rouge, la bonne en vert, puis « Suivante ».
+import { FIGURES, BLOCK_FRAME_LABELS, figureLabel, frameEl } from "./figures.js";
+
+const $ = (sel) => document.querySelector(sel);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const shuffle = (list) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const NEXT_DELAY = 800; // après une bonne réponse
+let current = null;
+let answered = false;
+let timer = null;
+let right = 0;
+let total = 0;
+
+function nextQuestion() {
+  clearTimeout(timer);
+  const figure = pick(FIGURES.filter((f) => f !== current));
+  const others = shuffle(FIGURES.filter((f) => f.type === figure.type && f !== figure)).slice(0, 3);
+  const options = shuffle([figure, ...others]);
+  current = figure;
+  answered = false;
+
+  // la vignette (3 pour un bloc : départ, inter, arrivée), sans le nom de la figure
+  const isBlock = figure.type === "block";
+  const fig = $("#quiz-figure");
+  fig.className = `quiz-figure ${figure.type}`;
+  fig.replaceChildren(
+    ...figure.frames.map((frame, k) => {
+      const step = document.createElement("figure");
+      step.className = "quiz-step";
+      step.append(frameEl(frame, ""));
+      if (isBlock) {
+        const cap = document.createElement("figcaption");
+        cap.textContent = BLOCK_FRAME_LABELS[k];
+        step.append(cap);
+      }
+      return step;
+    }),
+  );
+
+  $("#quiz-answers").replaceChildren(
+    ...options.map((f, i) => {
+      const b = document.createElement("button");
+      b.className = "quiz-answer";
+      b.dataset.id = f.id;
+      b.textContent = figureLabel(f);
+      b.title = `Touche ${i + 1}`;
+      b.addEventListener("click", () => answer(f.id));
+      return b;
+    }),
+  );
+  $("#quiz-next").hidden = true;
+}
+
+function answer(id) {
+  if (answered) return;
+  answered = true;
+  total++;
+  const ok = id === current.id;
+  if (ok) right++;
+  for (const b of document.querySelectorAll(".quiz-answer")) {
+    b.classList.add("locked");
+    if (b.dataset.id === current.id) b.classList.add("right");
+    else if (b.dataset.id === id) b.classList.add("wrong");
+  }
+  $("#score").textContent = `${right} / ${total}`;
+  if (ok) {
+    timer = setTimeout(nextQuestion, NEXT_DELAY);
+  } else {
+    $("#quiz-next").hidden = false;
+    $("#quiz-next").focus();
+  }
+}
+
+$("#quiz-next").addEventListener("click", nextQuestion);
+
+document.addEventListener("keydown", (e) => {
+  if (!answered && e.key >= "1" && e.key <= "4") {
+    document.querySelectorAll(".quiz-answer")[Number(e.key) - 1]?.click();
+  } else if (answered && (e.key === "Enter" || e.key === " ") && !$("#quiz-next").hidden) {
+    e.preventDefault();
+    nextQuestion();
+  }
+});
+
+nextQuestion();

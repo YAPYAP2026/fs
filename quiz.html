@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VR – Quiz</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#161b26">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VR">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/style.css?v=35">
+</head>
+<body class="quiz-page">
+<header class="topbar">
+  <a class="btn-link" href="index.html">← Retour</a>
+  <h1>Quiz</h1>
+  <span id="score" class="stats"></span>
+</header>
+
+<main class="quiz">
+  <p class="quiz-question">Quelle est cette figure ?</p>
+  <div id="quiz-figure" class="quiz-figure"></div>
+  <div id="quiz-answers" class="quiz-answers"></div>
+  <button id="quiz-next" class="primary quiz-next" hidden>Suivante →</button>
+</main>
+
+<script type="module" src="js/quiz.js"></script>
+</body>
+</html>

@@ -19,6 +19,8 @@ Puis ouvrir http://localhost:8000. Un serveur est nécessaire car les modules JS
 - **Revoir** : ▶ affiche les figures une à une en plein écran (flèches du clavier, espace, swipe, Échap pour fermer).
 - **Partager** : copie le lien de l'entraînement courant. L'adresse se met à jour à chaque modification ; ouvrir le lien charge l'entraînement. Les données sont aussi conservées dans le navigateur (localStorage).
 
+- **Quiz** : bouton « Quiz » dans le panneau Figures (`quiz.html`). Une figure sans son nom, 4 propositions du même type (lettres ou blocs), sans fin. Bonne réponse : vert puis la suivante ; mauvaise : rouge, la bonne en vert, puis « Suivante ». Touches 1 à 4 au clavier.
+
 ## Installer comme application
 
 L'application est installable (PWA) et fonctionne hors ligne après une première visite :
