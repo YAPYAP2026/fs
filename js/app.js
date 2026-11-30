@@ -594,7 +594,7 @@ function renderViewer(animate) {
 
   $("#viewer").replaceChildren(
     h("div", { class: "viewer-top" },
-      h("span", {}, `Vol ${it.si + 1} · figure ${it.fi + 1}/${se.figures.length}`),
+      h("span", {}, `Vol ${it.si + 1}/${session.series.length} · figure ${it.fi + 1}/${se.figures.length}`),
       btn("✕", closeViewer, { title: "Fermer (Échap)", cls: "close" }),
     ),
     h("div", { class: "viewer-main" },
