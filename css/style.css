@@ -137,7 +137,6 @@ main { padding: 16px 20px 40px; min-width: 0; }
 body.dragging .fig-row { border-color: var(--line); }
 body.dragging .fig-row.drop-end { border-color: var(--accent); }
 
-.empty { color: var(--muted); margin: auto; font-style: italic; }
 
 /* case « + » en pointillés : ajoute une figure au saut */
 .fig-add {
