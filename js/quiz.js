@@ -19,15 +19,28 @@ const MODES = [
   { label: "Blocs", type: "block" },
   { label: "Tout", type: null },
 ];
-const MODE_KEY = "vr-quiz-mode";
-let mode = 2;
-try {
-  const raw = localStorage.getItem(MODE_KEY);
-  const saved = raw === null ? NaN : Number(raw);
-  if (Number.isInteger(saved) && saved >= 0 && saved < MODES.length) mode = saved;
-} catch {
-  // stockage indisponible : on garde « Tout »
-}
+// Niveau : N1 = toutes les figures ; N2 = sans celles réservées au niveau N1 (voir js/figures.js).
+const LEVELS = ["N1", "N2"];
+
+// Les deux choix sont mémorisés ; sans stockage, on garde la valeur par défaut.
+const load = (key, count, fallback) => {
+  try {
+    const raw = localStorage.getItem(key);
+    const n = raw === null ? NaN : Number(raw);
+    return Number.isInteger(n) && n >= 0 && n < count ? n : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const save = (key, value) => {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // le choix ne dure alors que le temps de la page
+  }
+};
+let mode = load("vr-quiz-mode", MODES.length, 2);
+let level = load("vr-quiz-level", LEVELS.length, 0);
 
 const NEXT_DELAY = 800; // après une bonne réponse
 let current = null;
@@ -39,8 +52,9 @@ let total = 0;
 function nextQuestion() {
   clearTimeout(timer);
   const { type } = MODES[mode];
-  const figure = pick(FIGURES.filter((f) => f !== current && (!type || f.type === type)));
-  const others = shuffle(FIGURES.filter((f) => f.type === figure.type && f !== figure)).slice(0, 3);
+  const inLevel = FIGURES.filter((f) => f.levels.includes(LEVELS[level]));
+  const figure = pick(inLevel.filter((f) => f !== current && (!type || f.type === type)));
+  const others = shuffle(inLevel.filter((f) => f.type === figure.type && f !== figure)).slice(0, 3);
   const options = shuffle([figure, ...others]);
   current = figure;
   answered = false;
@@ -127,18 +141,22 @@ function answer(id) {
 
 $("#quiz-next").addEventListener("click", nextQuestion);
 
-function showMode() {
+function showToggles() {
   $("#quiz-mode").textContent = MODES[mode].label;
+  $("#quiz-level").textContent = LEVELS[level];
 }
 
 $("#quiz-mode").addEventListener("click", () => {
   mode = (mode + 1) % MODES.length;
-  try {
-    localStorage.setItem(MODE_KEY, String(mode));
-  } catch {
-    // sans stockage, le choix ne dure que le temps de la page
-  }
-  showMode();
+  save("vr-quiz-mode", mode);
+  showToggles();
+  nextQuestion();
+});
+
+$("#quiz-level").addEventListener("click", () => {
+  level = (level + 1) % LEVELS.length;
+  save("vr-quiz-level", level);
+  showToggles();
   nextQuestion();
 });
 
@@ -151,5 +169,5 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-showMode();
+showToggles();
 nextQuestion();
