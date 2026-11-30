@@ -146,8 +146,8 @@ function renderSession() {
   if (keepFocus) {
     const input = document.querySelector(`.series[data-id="${keepFocus.id}"] .fig-input`);
     if (input) {
-      input.value = keepFocus.value;
       input.focus();
+      input.setPending(keepFocus.value);
       input.setSelectionRange(input.value.length, input.value.length);
     }
     keepFocus = null;
@@ -203,22 +203,35 @@ function seriesCard(s, se, i) {
   return card;
 }
 
-// Saisie rapide des figures d'un vol : « A 21 4 » (voir js/typing.js). Les figures s'ajoutent au fur et à mesure.
+// Saisie rapide des figures d'un vol (voir js/typing.js). Le champ affiche le vol : les figures
+// décidées séparées par « - » (ex. « A-21-4- »), puis les chiffres encore en attente (« A-21-4-1 »).
 const FIG_IDS = new Set(FIGURES.map((f) => f.id));
 
 function figInput(se) {
-  // `suffix` : " " valide la figure en attente ; `refocus` : garde le clavier ouvert
-  const feed = (input, suffix, refocus) => {
-    const { added, rest } = readFigures(input.value + suffix, FIG_IDS);
-    if (!added.length) {
-      input.value = rest;
+  let pending = ""; // chiffres en attente : « 1 » peut encore devenir « 12 »
+  let focused = false;
+  // le tiret final (prêt pour la figure suivante) n'apparaît que champ sélectionné
+  const format = () => se.figures.join("-") + (se.figures.length && (pending || focused) ? "-" : "") + pending;
+
+  // On relit tout le champ : les figures décidées (séparées par « - ») + les chiffres en attente.
+  const feed = (input, { suffix = "", deleting = false, refocus = true } = {}) => {
+    const wasPending = pending;
+    let { added, rest } = readFigures(input.value + suffix, FIG_IDS);
+    // retour arrière sur le tiret final : la dernière figure est retirée en entier
+    if (deleting && !wasPending && input.value === se.figures.join("-")) {
+      added = se.figures.slice(0, -1);
+      rest = "";
+    }
+    pending = rest;
+    if (added.join() === se.figures.join()) {
+      input.value = format();
       return;
     }
-    se.figures.push(...added);
-    input.value = rest;
-    if (refocus) keepFocus = { id: se.id, value: rest };
+    se.figures = added;
+    if (refocus) keepFocus = { id: se.id, value: pending };
     commit();
   };
+
   const input = h("input", {
     class: "fig-input no-print",
     type: "text",
@@ -232,21 +245,28 @@ function figInput(se) {
       e.stopPropagation(); // ne pas faire remonter la palette
       setActive(se.id);
     },
-    oninput: () => feed(input, "", true),
+    onfocus: () => {
+      focused = true;
+      input.value = format();
+    },
+    oninput: (e) => feed(input, { deleting: e.inputType?.startsWith("delete") }),
     onkeydown: (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        feed(input, " ", true);
-      } else if (e.key === "Backspace" && !input.value && se.figures.length) {
-        e.preventDefault();
-        se.figures.pop(); // champ vide : retire la dernière figure
-        keepFocus = { id: se.id, value: "" };
-        commit();
+        feed(input, { suffix: " " });
       }
     },
     // en quittant le champ, la figure en attente est validée (sauf si le champ vient d'être remplacé)
-    onblur: () => setTimeout(() => input.isConnected && feed(input, " ", false), 0),
+    onblur: () => {
+      focused = false;
+      setTimeout(() => input.isConnected && feed(input, { suffix: " ", refocus: false }), 0);
+    },
   });
+  input.setPending = (rest) => {
+    pending = rest;
+    input.value = format();
+  };
+  input.value = format();
   return input;
 }
 
