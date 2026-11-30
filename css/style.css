@@ -349,6 +349,10 @@ body.viewer-open { overflow: hidden; }
 .viewer-top { justify-content: space-between; color: #fff; font-size: 22px; font-weight: 600; }
 .viewer-bottom { justify-content: space-between; }
 #viewer button { padding: 8px 16px; }
+/* petits boutons sous Précédente / Suivante : passer au vol précédent ou suivant */
+.viewer-flights { display: flex; justify-content: center; gap: 8px; padding: 0 20px max(18px, env(safe-area-inset-bottom)); }
+#viewer .viewer-flights button { min-height: 36px; padding: 4px 14px; font-size: 15px; color: var(--muted); }
+#viewer .viewer-flights button:hover:not(:disabled) { color: #fff; }
 .viewer-main {
   flex: 1;
   display: flex;
@@ -438,6 +442,8 @@ body.viewer-open { overflow: hidden; }
   .viewer-bottom { justify-content: center; }
   #viewer button { min-height: 48px; padding: 10px 16px; }
   .viewer-bottom button { flex: 1 1 0; }
+  .viewer-flights { padding: 0 12px max(20px, env(safe-area-inset-bottom)); }
+  #viewer .viewer-flights button { flex: 1 1 0; min-height: 40px; }
   .viewer-seq { font-size: 40px; }
   .viewer-main .stage-frame { width: min(80vh, 94vw); }
   .viewer-main .visual.block { flex-direction: column; --fs: min(26vh, 80vw); }

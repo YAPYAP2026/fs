@@ -544,6 +544,22 @@ function closeViewer() {
   document.body.classList.remove("viewer-open");
 }
 
+// Vol précédent / suivant (en sautant les vols vides) : le Revoir repart de la première figure.
+function flightNeighbor(si, dir) {
+  const { series } = viewer.session;
+  for (let i = si + dir; i >= 0 && i < series.length; i += dir) {
+    if (series[i].figures.some((id) => FIG_BY_ID[id])) return i;
+  }
+  return null;
+}
+
+function gotoFlight(si) {
+  if (si === null) return;
+  const { session } = viewer;
+  viewer.stage.stop();
+  openViewer(session, si);
+}
+
 function stepViewer(d) {
   const n = viewer.items.length;
   viewer.pos = (viewer.pos + d + n) % n;
@@ -573,6 +589,9 @@ function renderViewer(animate) {
     ]),
   );
 
+  const prevFlight = flightNeighbor(it.si, -1);
+  const nextFlight = flightNeighbor(it.si, 1);
+
   $("#viewer").replaceChildren(
     h("div", { class: "viewer-top" },
       h("span", {}, `Vol ${it.si + 1} · figure ${it.fi + 1}/${se.figures.length}`),
@@ -587,6 +606,10 @@ function renderViewer(animate) {
       btn("← Précédente", () => stepViewer(-1)),
       btn("Suivante →", () => stepViewer(1), { cls: "primary" }),
     ),
+    h("div", { class: "viewer-flights" },
+      btn("‹ Vol précédent", () => gotoFlight(prevFlight), { disabled: prevFlight === null }),
+      btn("Vol suivant ›", () => gotoFlight(nextFlight), { disabled: nextFlight === null }),
+    ),
   );
   stage.show(f.frames[it.k], { animate, label: figureLabel(f) });
 }
@@ -599,6 +622,8 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     stepViewer(1);
   } else if (e.key === "ArrowLeft") stepViewer(-1);
+  else if (e.key === "ArrowUp") gotoFlight(flightNeighbor(viewer.items[viewer.pos].si, -1));
+  else if (e.key === "ArrowDown") gotoFlight(flightNeighbor(viewer.items[viewer.pos].si, 1));
 });
 
 let touchX = null;
