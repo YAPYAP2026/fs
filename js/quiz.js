@@ -58,6 +58,33 @@ function nextQuestion() {
     }),
   );
   $("#quiz-next").hidden = true;
+  $("#quiz-wrong").hidden = true;
+}
+
+// Après une mauvaise réponse : la figure choisie par le joueur, avec son nom, pour la comparer.
+function showChosen(chosen) {
+  const steps = chosen.frames.map((frame, k) => {
+    const step = document.createElement("figure");
+    step.className = "quiz-step";
+    step.append(frameEl(frame, figureLabel(chosen)));
+    if (chosen.type === "block") {
+      const cap = document.createElement("figcaption");
+      cap.textContent = BLOCK_FRAME_LABELS[k];
+      step.append(cap);
+    }
+    return step;
+  });
+  const title = document.createElement("p");
+  title.className = "quiz-wrong-title";
+  title.append("Vous avez choisi ");
+  const name = document.createElement("strong");
+  name.textContent = figureLabel(chosen);
+  title.append(name);
+  const row = document.createElement("div");
+  row.className = `quiz-figure ${chosen.type}`;
+  row.append(...steps);
+  $("#quiz-wrong").replaceChildren(title, row);
+  $("#quiz-wrong").hidden = false;
 }
 
 function answer(id) {
@@ -75,6 +102,7 @@ function answer(id) {
   if (ok) {
     timer = setTimeout(nextQuestion, NEXT_DELAY);
   } else {
+    showChosen(FIGURES.find((f) => f.id === id));
     $("#quiz-next").hidden = false;
     $("#quiz-next").focus();
   }

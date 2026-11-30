@@ -357,6 +357,12 @@ body.card-open { overflow: hidden; }
 .quiz-answer.locked:hover { border-color: var(--line); color: inherit; }
 .quiz-answer.right, .quiz-answer.right:hover { background: #1f8f4e; border-color: #3fd07f; color: #fff; }
 .quiz-answer.wrong, .quiz-answer.wrong:hover { background: #b3261e; border-color: #ef6a62; color: #fff; }
+.quiz-wrong { display: flex; flex-direction: column; gap: 10px; padding: 12px 8px; border: 1px solid #ef6a62; border-radius: 10px; background: #b3261e22; }
+.quiz-wrong[hidden] { display: none; }
+.quiz-wrong-title { margin: 0; text-align: center; font-size: 19px; }
+.quiz-wrong-title strong { color: #ff9a93; font-size: 24px; }
+.quiz-wrong .quiz-figure { --fs: min(26vw, 150px); }
+.quiz-wrong .quiz-figure.random { --fs: min(40vw, 190px); }
 .quiz-next { min-height: 56px; font-size: 20px; }
 .quiz-next[hidden] { display: none; }
 
