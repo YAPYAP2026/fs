@@ -7,6 +7,7 @@ let store = load();
 let activeSeriesId = null;
 let drag = null; // { figId, from: seriesId | null, index }
 let indicator = null; // { el, cls } : indicateur de dépôt affiché
+let typingId = null; // vol dont le champ de saisie est en cours d'utilisation (il reste affiché)
 let keepFocus = null; // { id, value } : champ de saisie à re-sélectionner après le rendu
 let viewer = null; // { session, items: [{ si, fi }], pos }
 
@@ -197,9 +198,20 @@ function seriesCard(s, se, i) {
       ),
     ),
     row,
-    figInput(se),
+    // champ de saisie : seulement pour un vol vide, ou pendant qu'on y tape (il disparaît ensuite)
+    se.figures.length && typingId !== se.id ? null : figInput(se),
   );
   return card;
+}
+
+// Un vol construit n'a plus de champ de saisie. On redessine après le clic en cours (le faire
+// pendant l'appui ferait perdre le clic), ou à défaut peu après, sauf si on tape déjà ailleurs.
+function dropFinishedInputs() {
+  const redraw = () => {
+    if (!document.activeElement?.classList.contains("fig-input") && !drag) render();
+  };
+  document.addEventListener("click", () => setTimeout(redraw, 0), { once: true });
+  setTimeout(redraw, 1500);
 }
 
 // Saisie rapide des figures d'un vol (voir js/typing.js). Le champ affiche le vol : les figures
@@ -245,6 +257,7 @@ function figInput(se) {
       setActive(se.id);
     },
     onfocus: () => {
+      typingId = se.id;
       focused = true;
       input.value = format();
     },
@@ -257,7 +270,10 @@ function figInput(se) {
     },
     // en quittant le champ, la figure en attente est validée (sauf si le champ vient d'être remplacé)
     onblur: () => {
+      if (!input.isConnected) return; // champ remplacé par un nouveau rendu : rien à faire
       focused = false;
+      typingId = null;
+      dropFinishedInputs();
       setTimeout(() => input.isConnected && feed(input, { suffix: " ", refocus: false }), 0);
     },
   });
