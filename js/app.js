@@ -1,11 +1,13 @@
 import { FIGURES, FIG_BY_ID, BLOCK_FRAME_LABELS, figureLabel, figureVisual, figureDescription, frameEl } from "./figures.js";
 import { load, save, uid } from "./storage.js";
 import { createStage } from "./animate.js";
+import { readFigures } from "./typing.js";
 
 let store = load();
 let activeSeriesId = null;
 let drag = null; // { figId, from: seriesId | null, index }
 let indicator = null; // { el, cls } : indicateur de dépôt affiché
+let keepFocus = null; // { id, value } : champ de saisie à re-sélectionner après le rendu
 let viewer = null; // { session, items: [{ si, fi }], pos }
 
 const $ = (sel) => document.querySelector(sel);
@@ -135,10 +137,21 @@ function renderSession() {
         const ns = newSeries();
         s.series.push(ns);
         activeSeriesId = ns.id;
+        keepFocus = { id: ns.id, value: "" }; // prêt à taper les figures
         commit();
       },
     }, "+ Ajouter un vol"),
   );
+
+  if (keepFocus) {
+    const input = document.querySelector(`.series[data-id="${keepFocus.id}"] .fig-input`);
+    if (input) {
+      input.value = keepFocus.value;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+    keepFocus = null;
+  }
 }
 
 function seriesCard(s, se, i) {
@@ -185,8 +198,56 @@ function seriesCard(s, se, i) {
       ),
     ),
     row,
+    figInput(se),
   );
   return card;
+}
+
+// Saisie rapide des figures d'un vol : « A 21 4 » (voir js/typing.js). Les figures s'ajoutent au fur et à mesure.
+const FIG_IDS = new Set(FIGURES.map((f) => f.id));
+
+function figInput(se) {
+  // `suffix` : " " valide la figure en attente ; `refocus` : garde le clavier ouvert
+  const feed = (input, suffix, refocus) => {
+    const { added, rest } = readFigures(input.value + suffix, FIG_IDS);
+    if (!added.length) {
+      input.value = rest;
+      return;
+    }
+    se.figures.push(...added);
+    input.value = rest;
+    if (refocus) keepFocus = { id: se.id, value: rest };
+    commit();
+  };
+  const input = h("input", {
+    class: "fig-input no-print",
+    type: "text",
+    placeholder: "Taper : A 21 4  (espace = valider)",
+    autocomplete: "off",
+    autocapitalize: "characters",
+    spellcheck: "false",
+    enterkeyhint: "done",
+    "aria-label": "Saisie rapide des figures",
+    onclick: (e) => {
+      e.stopPropagation(); // ne pas faire remonter la palette
+      setActive(se.id);
+    },
+    oninput: () => feed(input, "", true),
+    onkeydown: (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        feed(input, " ", true);
+      } else if (e.key === "Backspace" && !input.value && se.figures.length) {
+        e.preventDefault();
+        se.figures.pop(); // champ vide : retire la dernière figure
+        keepFocus = { id: se.id, value: "" };
+        commit();
+      }
+    },
+    // en quittant le champ, la figure en attente est validée (sauf si le champ vient d'être remplacé)
+    onblur: () => setTimeout(() => input.isConnected && feed(input, " ", false), 0),
+  });
+  return input;
 }
 
 function figTile(se, fid, j) {

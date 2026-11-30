@@ -133,6 +133,7 @@ main { padding: 16px 20px 40px; min-width: 0; }
   border: 2px dashed transparent;
 }
 .fig-row.drop-end { border-color: var(--accent); }
+.fig-row:has(.fig) { min-height: 0; } /* la hauteur minimale ne sert qu'à un vol vide (cible de dépôt) */
 body.dragging .fig-row { border-color: var(--line); }
 body.dragging .fig-row.drop-end { border-color: var(--accent); }
 
@@ -194,6 +195,20 @@ body.dragging .fig-row.drop-end { border-color: var(--accent); }
 .fig-tools button { flex: 1 1 0; min-width: 0; padding: 2px 0; font-size: 17px; }
 /* carte trop étroite : les boutons passent dans la carte de la figure (clic sur la figure) */
 @container (max-width: 60px) { .fig-tools { display: none; } }
+
+.fig-input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  font-size: 18px;
+  letter-spacing: .06em;
+}
+.fig-input::placeholder { letter-spacing: 0; color: var(--muted); }
+.fig-input:focus { outline: none; border-color: var(--accent); }
 
 .add-series {
   width: 100%;

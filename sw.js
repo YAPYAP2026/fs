@@ -2,7 +2,7 @@
 // Réseau d'abord (les mises à jour arrivent dès qu'on est en ligne), cache en secours.
 // « no-cache » : on revalide toujours auprès du serveur, sans se contenter du cache HTTP du navigateur.
 
-const CACHE = "vr-v3";
+const CACHE = "vr-v4";
 const SHELL = [
   "./",
   "index.html",
@@ -16,6 +16,7 @@ const SHELL = [
   "js/skydiver.js",
   "js/snap.js",
   "js/storage.js",
+  "js/typing.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
 ];
