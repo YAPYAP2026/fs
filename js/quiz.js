@@ -1,9 +1,11 @@
-// Quiz sans fin : une figure dont le nom est caché, 4 propositions du même type (lettres ou blocs).
-// Bonne réponse : en vert, puis figure suivante. Mauvaise : en rouge, la bonne en vert, puis « Suivante ».
+// Quiz : on choisit le niveau (N1/N2) et les figures (Libres / Blocs / Tout), puis chaque figure du lot
+// est posée une seule fois, dans un ordre aléatoire (tirage sans remise). Une figure dont le nom est
+// caché, 4 propositions du même type. Bonne réponse : vert, puis la suivante. Mauvaise : rouge, la bonne
+// en vert, la figure choisie affichée, puis « Suivante ». À la fin : score, confettis dès 70 %, flammes à 100 %.
 import { FIGURES, BLOCK_FRAME_LABELS, figureLabel, frameEl } from "./figures.js";
+import { confetti, fire } from "./celebrate.js";
 
 const $ = (sel) => document.querySelector(sel);
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const shuffle = (list) => {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
@@ -13,16 +15,15 @@ const shuffle = (list) => {
   return a;
 };
 
-// Le bouton en haut fait défiler : Libres (lettres) → Blocs (numéros) → Tout
+// N1 = toutes les figures ; N2 = sans celles réservées au niveau N1 (voir js/figures.js).
+const LEVELS = ["N1", "N2"];
 const MODES = [
-  { label: "Libres", type: "random" },
-  { label: "Blocs", type: "block" },
+  { label: "Libres", type: "random" }, // les lettres
+  { label: "Blocs", type: "block" }, // les numéros
   { label: "Tout", type: null },
 ];
-// Niveau : N1 = toutes les figures ; N2 = sans celles réservées au niveau N1 (voir js/figures.js).
-const LEVELS = ["N1", "N2"];
 
-// Les deux choix sont mémorisés ; sans stockage, on garde la valeur par défaut.
+// Les réglages sont mémorisés ; sans stockage, on garde la valeur par défaut.
 const load = (key, count, fallback) => {
   try {
     const raw = localStorage.getItem(key);
@@ -39,25 +40,95 @@ const save = (key, value) => {
     // le choix ne dure alors que le temps de la page
   }
 };
-let mode = load("vr-quiz-mode", MODES.length, 2);
+
 let level = load("vr-quiz-level", LEVELS.length, 0);
+let mode = load("vr-quiz-mode", MODES.length, 2);
 
 const NEXT_DELAY = 800; // après une bonne réponse
+let queue = []; // figures pas encore posées
+let total = 0; // taille du lot
+let asked = 0;
+let right = 0;
 let current = null;
 let answered = false;
 let timer = null;
-let right = 0;
-let total = 0;
+let stopFx = null;
+
+const inLevel = () => FIGURES.filter((f) => f.levels.includes(LEVELS[level]));
+const pool = () => inLevel().filter((f) => !MODES[mode].type || f.type === MODES[mode].type);
+
+// ---------- Écrans ----------
+
+function show(screen) {
+  for (const id of ["setup", "play", "result"]) $(`#quiz-${id}`).hidden = id !== screen;
+  clearTimeout(timer);
+  stopFx?.();
+  stopFx = null;
+  if (screen !== "play") $("#score").textContent = "";
+  scrollTo(0, 0);
+}
+
+// ---------- Réglages ----------
+
+function segmented(el, labels, selected, onSelect) {
+  el.replaceChildren(
+    ...labels.map((label, i) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(i === selected));
+      b.addEventListener("click", () => onSelect(i));
+      return b;
+    }),
+  );
+}
+
+function renderSetup() {
+  segmented($("#seg-level"), LEVELS, level, (i) => {
+    level = i;
+    save("vr-quiz-level", level);
+    renderSetup();
+  });
+  segmented($("#seg-mode"), MODES.map((m) => m.label), mode, (i) => {
+    mode = i;
+    save("vr-quiz-mode", mode);
+    renderSetup();
+  });
+  const n = pool().length;
+  $("#quiz-start").textContent = `Commencer · ${n} figures`;
+}
+
+function openSetup() {
+  renderSetup();
+  show("setup");
+}
+
+// ---------- Questions ----------
+
+function start() {
+  queue = shuffle(pool());
+  total = queue.length;
+  asked = 0;
+  right = 0;
+  show("play");
+  nextQuestion();
+}
+
+function updateScore() {
+  $("#score").textContent = `${asked} / ${total} · ${right} ✓`;
+}
 
 function nextQuestion() {
   clearTimeout(timer);
-  const { type } = MODES[mode];
-  const inLevel = FIGURES.filter((f) => f.levels.includes(LEVELS[level]));
-  const figure = pick(inLevel.filter((f) => f !== current && (!type || f.type === type)));
-  const others = shuffle(inLevel.filter((f) => f.type === figure.type && f !== figure)).slice(0, 3);
+  if (!queue.length) return finish();
+
+  // tirage sans remise : chaque figure du lot n'est posée qu'une fois
+  const figure = queue.pop();
+  const others = shuffle(inLevel().filter((f) => f.type === figure.type && f !== figure)).slice(0, 3);
   const options = shuffle([figure, ...others]);
   current = figure;
   answered = false;
+  asked++;
+  updateScore();
 
   // la vignette (3 pour un bloc : départ, inter, arrivée), sans le nom de la figure
   const isBlock = figure.type === "block";
@@ -121,7 +192,6 @@ function showChosen(chosen) {
 function answer(id) {
   if (answered) return;
   answered = true;
-  total++;
   const ok = id === current.id;
   if (ok) right++;
   for (const b of document.querySelectorAll(".quiz-answer")) {
@@ -129,38 +199,45 @@ function answer(id) {
     if (b.dataset.id === current.id) b.classList.add("right");
     else if (b.dataset.id === id) b.classList.add("wrong");
   }
-  $("#score").textContent = `${right} / ${total}`;
+  updateScore();
   if (ok) {
     timer = setTimeout(nextQuestion, NEXT_DELAY);
   } else {
     showChosen(FIGURES.find((f) => f.id === id));
+    $("#quiz-next").textContent = queue.length ? "Suivante →" : "Voir le résultat →";
     $("#quiz-next").hidden = false;
     $("#quiz-next").focus();
   }
 }
 
-$("#quiz-next").addEventListener("click", nextQuestion);
+// ---------- Résultat ----------
 
-function showToggles() {
-  $("#quiz-mode").textContent = MODES[mode].label;
-  $("#quiz-level").textContent = LEVELS[level];
+function finish() {
+  const ratio = right / total;
+  const percent = Math.round(ratio * 100);
+  const perfect = right === total;
+  const good = ratio >= 0.7;
+
+  $("#result-emoji").textContent = perfect ? "🔥" : good ? "🎉" : "💪";
+  $("#result-title").textContent = perfect ? "Parfait !" : good ? "Bravo !" : "Continuez à vous entraîner";
+  $("#result-score").textContent = `${right} / ${total}`;
+  $("#result-percent").textContent = `${percent} %`;
+  show("result");
+
+  // pas d'animation si le système demande de réduire les mouvements
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (perfect) stopFx = fire($("#fx"));
+    else if (good) stopFx = confetti($("#fx"));
+  }
 }
 
-$("#quiz-mode").addEventListener("click", () => {
-  mode = (mode + 1) % MODES.length;
-  save("vr-quiz-mode", mode);
-  showToggles();
-  nextQuestion();
-});
-
-$("#quiz-level").addEventListener("click", () => {
-  level = (level + 1) % LEVELS.length;
-  save("vr-quiz-level", level);
-  showToggles();
-  nextQuestion();
-});
+$("#quiz-start").addEventListener("click", start);
+$("#quiz-next").addEventListener("click", nextQuestion);
+$("#quiz-again").addEventListener("click", start);
+$("#quiz-settings").addEventListener("click", openSetup);
 
 document.addEventListener("keydown", (e) => {
+  if ($("#quiz-play").hidden) return;
   if (!answered && e.key >= "1" && e.key <= "4") {
     document.querySelectorAll(".quiz-answer")[Number(e.key) - 1]?.click();
   } else if (answered && (e.key === "Enter" || e.key === " ") && !$("#quiz-next").hidden) {
@@ -169,5 +246,4 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-showToggles();
-nextQuestion();
+openSetup();

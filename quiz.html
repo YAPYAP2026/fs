@@ -12,26 +12,50 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="VR">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="css/style.css?v=39">
+<link rel="stylesheet" href="css/style.css?v=40">
 </head>
 <body class="quiz-page">
 <header class="topbar">
   <a class="btn-link" href="index.html">← Retour</a>
   <h1>Quiz</h1>
   <span id="score" class="stats"></span>
-  <div class="quiz-toggles">
-    <button id="quiz-level" title="Niveau : N1 (toutes les figures) / N2"></button>
-    <button id="quiz-mode" title="Changer : Libres / Blocs / Tout"></button>
-  </div>
 </header>
 
-<main class="quiz">
+<!-- 1. réglages -->
+<main id="quiz-setup" class="quiz">
+  <section class="quiz-group">
+    <h2>Niveau</h2>
+    <div class="seg" id="seg-level" role="group" aria-label="Niveau"></div>
+    <p class="quiz-hint">N2 : sans les figures réservées au niveau N1.</p>
+  </section>
+  <section class="quiz-group">
+    <h2>Figures</h2>
+    <div class="seg" id="seg-mode" role="group" aria-label="Figures"></div>
+  </section>
+  <button id="quiz-start" class="primary quiz-start"></button>
+</main>
+
+<!-- 2. questions -->
+<main id="quiz-play" class="quiz" hidden>
   <p class="quiz-question">Quelle est cette figure ?</p>
   <div id="quiz-figure" class="quiz-figure"></div>
   <div id="quiz-answers" class="quiz-answers"></div>
   <section id="quiz-wrong" class="quiz-wrong" hidden></section>
   <button id="quiz-next" class="primary quiz-next" hidden>Suivante →</button>
 </main>
+
+<!-- 3. résultat -->
+<main id="quiz-result" class="quiz quiz-result" hidden>
+  <p id="result-emoji" class="result-emoji" aria-hidden="true"></p>
+  <h2 id="result-title"></h2>
+  <p id="result-score" class="result-score"></p>
+  <p id="result-percent" class="result-percent"></p>
+  <button id="quiz-again" class="primary quiz-start">Rejouer</button>
+  <button id="quiz-settings" class="quiz-start">Changer les réglages</button>
+  <a class="btn-link" href="index.html">← Retour à l'entraînement</a>
+</main>
+
+<canvas id="fx" class="fx" hidden aria-hidden="true"></canvas>
 
 <script type="module" src="js/quiz.js"></script>
 </body>
