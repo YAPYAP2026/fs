@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="VR">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="css/style.css?v=40">
+<link rel="stylesheet" href="css/style.css?v=41">
 </head>
 <body class="quiz-page">
 <header class="topbar">
@@ -23,6 +23,10 @@
 
 <!-- 1. réglages -->
 <main id="quiz-setup" class="quiz">
+  <section class="quiz-group">
+    <h2>Question</h2>
+    <div class="seg" id="seg-kind" role="group" aria-label="Question"></div>
+  </section>
   <section class="quiz-group">
     <h2>Niveau</h2>
     <div class="seg" id="seg-level" role="group" aria-label="Niveau"></div>
@@ -37,7 +41,7 @@
 
 <!-- 2. questions -->
 <main id="quiz-play" class="quiz" hidden>
-  <p class="quiz-question">Quelle est cette figure ?</p>
+  <p id="quiz-question" class="quiz-question">Quelle est cette figure ?</p>
   <div id="quiz-figure" class="quiz-figure"></div>
   <div id="quiz-answers" class="quiz-answers"></div>
   <section id="quiz-wrong" class="quiz-wrong" hidden></section>

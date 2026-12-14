@@ -1,4 +1,5 @@
-// Quiz : on choisit le niveau (N1/N2) et les figures (Libres / Blocs / Tout), puis chaque figure du lot
+// Quiz : on choisit la question (trouver le nom d'une figure, ou trouver la figure d'un nom), le niveau
+// (N1/N2) et les figures (Libres / Blocs / Tout), puis chaque figure du lot
 // est posée une seule fois, dans un ordre aléatoire (tirage sans remise). Une figure dont le nom est
 // caché, 4 propositions du même type. Bonne réponse : vert, puis la suivante. Mauvaise : rouge, la bonne
 // en vert, la figure choisie affichée, puis « Suivante ». À la fin : score, confettis dès 70 %, flammes à 100 %.
@@ -17,6 +18,8 @@ const shuffle = (list) => {
 
 // N1 = toutes les figures ; N2 = sans celles réservées au niveau N1 (voir js/figures.js).
 const LEVELS = ["N1", "N2"];
+// Deux sortes de questions : une figure → 4 noms, ou un nom → 4 figures
+const KINDS = ["Trouver le nom", "Trouver la figure"];
 const MODES = [
   { label: "Libres", type: "random" }, // les lettres
   { label: "Blocs", type: "block" }, // les numéros
@@ -43,6 +46,7 @@ const save = (key, value) => {
 
 let level = load("vr-quiz-level", LEVELS.length, 0);
 let mode = load("vr-quiz-mode", MODES.length, 2);
+let kind = load("vr-quiz-kind", KINDS.length, 0);
 
 const NEXT_DELAY = 800; // après une bonne réponse
 let queue = []; // figures pas encore posées
@@ -83,6 +87,11 @@ function segmented(el, labels, selected, onSelect) {
 }
 
 function renderSetup() {
+  segmented($("#seg-kind"), KINDS, kind, (i) => {
+    kind = i;
+    save("vr-quiz-kind", kind);
+    renderSetup();
+  });
   segmented($("#seg-level"), LEVELS, level, (i) => {
     level = i;
     save("vr-quiz-level", level);
@@ -130,30 +139,34 @@ function nextQuestion() {
   asked++;
   updateScore();
 
-  // la vignette (3 pour un bloc : départ, inter, arrivée), sans le nom de la figure
-  const isBlock = figure.type === "block";
   const fig = $("#quiz-figure");
-  fig.className = `quiz-figure ${figure.type}`;
-  fig.replaceChildren(
-    ...figure.frames.map((frame, k) => {
-      const step = document.createElement("figure");
-      step.className = "quiz-step";
-      step.append(frameEl(frame, ""));
-      if (isBlock) {
-        const cap = document.createElement("figcaption");
-        cap.textContent = BLOCK_FRAME_LABELS[k];
-        step.append(cap);
-      }
-      return step;
-    }),
-  );
+  const answers = $("#quiz-answers");
+  if (kind === 0) {
+    // une figure (3 vignettes pour un bloc : départ, inter, arrivée), sans son nom → 4 noms
+    $("#quiz-question").textContent = "Quelle est cette figure ?";
+    fig.className = `quiz-figure ${figure.type}`;
+    fig.replaceChildren(...steps(figure, ""));
+    answers.className = "quiz-answers";
+  } else {
+    // un nom → 4 figures sans leur nom
+    $("#quiz-question").textContent = figure.type === "block" ? "Où est ce bloc ?" : "Où est cette lettre ?";
+    fig.className = "quiz-figure quiz-name";
+    fig.textContent = figureLabel(figure);
+    answers.className = `quiz-answers pics ${figure.type}`;
+  }
 
-  $("#quiz-answers").replaceChildren(
+  answers.replaceChildren(
     ...options.map((f, i) => {
       const b = document.createElement("button");
-      b.className = "quiz-answer";
+      b.className = kind === 0 ? "quiz-answer" : "quiz-answer pic";
       b.dataset.id = f.id;
-      b.textContent = figureLabel(f);
+      if (kind === 0) b.textContent = figureLabel(f);
+      else {
+        const row = document.createElement("div");
+        row.className = "visual";
+        row.append(...f.frames.map((frame) => frameEl(frame, "")));
+        b.append(row);
+      }
       b.title = `Touche ${i + 1}`;
       b.addEventListener("click", () => answer(f.id));
       return b;
@@ -163,19 +176,23 @@ function nextQuestion() {
   $("#quiz-wrong").hidden = true;
 }
 
-// Après une mauvaise réponse : la figure choisie par le joueur, avec son nom, pour la comparer.
-function showChosen(chosen) {
-  const steps = chosen.frames.map((frame, k) => {
+// Les vignettes d'une figure (pour un bloc : départ, inter, arrivée, avec leur légende).
+function steps(f, label) {
+  return f.frames.map((frame, k) => {
     const step = document.createElement("figure");
     step.className = "quiz-step";
-    step.append(frameEl(frame, figureLabel(chosen)));
-    if (chosen.type === "block") {
+    step.append(frameEl(frame, label));
+    if (f.type === "block") {
       const cap = document.createElement("figcaption");
       cap.textContent = BLOCK_FRAME_LABELS[k];
       step.append(cap);
     }
     return step;
   });
+}
+
+// Après une mauvaise réponse : la figure choisie par le joueur, avec son nom, pour la comparer.
+function showChosen(chosen) {
   const title = document.createElement("p");
   title.className = "quiz-wrong-title";
   title.append("Vous avez choisi ");
@@ -184,7 +201,7 @@ function showChosen(chosen) {
   title.append(name);
   const row = document.createElement("div");
   row.className = `quiz-figure ${chosen.type}`;
-  row.append(...steps);
+  row.append(...steps(chosen, figureLabel(chosen)));
   $("#quiz-wrong").replaceChildren(title, row);
   $("#quiz-wrong").hidden = false;
 }
@@ -198,12 +215,19 @@ function answer(id) {
     b.classList.add("locked");
     if (b.dataset.id === current.id) b.classList.add("right");
     else if (b.dataset.id === id) b.classList.add("wrong");
+    if (kind === 1) {
+      // « trouver la figure » : chaque image révèle son nom
+      const name = document.createElement("span");
+      name.className = "pic-name";
+      name.textContent = b.dataset.id;
+      b.append(name);
+    }
   }
   updateScore();
   if (ok) {
     timer = setTimeout(nextQuestion, NEXT_DELAY);
   } else {
-    showChosen(FIGURES.find((f) => f.id === id));
+    if (kind === 0) showChosen(FIGURES.find((f) => f.id === id));
     $("#quiz-next").textContent = queue.length ? "Suivante →" : "Voir le résultat →";
     $("#quiz-next").hidden = false;
     $("#quiz-next").focus();
